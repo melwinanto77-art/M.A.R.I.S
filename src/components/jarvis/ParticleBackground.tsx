@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef } from 'react';
 
 interface Particle {
   x: number;
@@ -12,126 +12,178 @@ interface Particle {
   color: string;
 }
 
+const COLORS = [
+  'rgba(0, 212, 255,',
+  'rgba(0, 240, 255,',
+  'rgba(0, 180, 255,',
+  'rgba(201, 168, 76,',
+];
+const CONNECT = 110;
+const CONNECT_SQ = CONNECT * CONNECT;
+const REPEL = 130;
+const REPEL_SQ = REPEL * REPEL;
+
 export default function ParticleBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const mouseRef = useRef({ x: -1000, y: -1000 });
+  const mouseRef = useRef({ x: -10000, y: -10000 });
   const particlesRef = useRef<Particle[]>([]);
-  const animFrameRef = useRef<number>(0);
-
-  const initParticles = useCallback((width: number, height: number) => {
-    const count = Math.min(Math.floor((width * height) / 12000), 120);
-    const colors = [
-      'rgba(0, 212, 255,',
-      'rgba(0, 240, 255,',
-      'rgba(0, 180, 255,',
-      'rgba(201, 168, 76,',
-    ];
-    const particles: Particle[] = [];
-    for (let i = 0; i < count; i++) {
-      particles.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.4,
-        vy: (Math.random() - 0.5) * 0.4,
-        size: Math.random() * 2 + 0.5,
-        opacity: Math.random() * 0.5 + 0.1,
-        color: colors[Math.floor(Math.random() * colors.length)],
-      });
-    }
-    particlesRef.current = particles;
-  }, []);
+  const rafRef = useRef<number>(0);
+  const sizeRef = useRef({ w: 0, h: 0 });
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return;
 
-    const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = document.documentElement.scrollHeight;
-      initParticles(canvas.width, canvas.height);
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const initParticles = (w: number, h: number) => {
+      const target = Math.min(Math.floor((w * h) / 22000), 60);
+      const arr: Particle[] = [];
+      for (let i = 0; i < target; i++) {
+        arr.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: (Math.random() - 0.5) * 0.3,
+          vy: (Math.random() - 0.5) * 0.3,
+          size: Math.random() * 1.6 + 0.5,
+          opacity: Math.random() * 0.5 + 0.15,
+          color: COLORS[(Math.random() * COLORS.length) | 0],
+        });
+      }
+      particlesRef.current = arr;
     };
 
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sizeRef.current = { w, h };
+      initParticles(w, h);
+    };
     resize();
-    window.addEventListener('resize', resize);
+
+    let resizeRaf = 0;
+    const onResize = () => {
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0;
+        resize();
+      });
+    };
+    window.addEventListener('resize', onResize);
 
     const handleMouse = (e: MouseEvent) => {
-      mouseRef.current = { x: e.clientX, y: e.clientY + window.scrollY };
+      mouseRef.current.x = e.clientX;
+      mouseRef.current.y = e.clientY;
     };
-    window.addEventListener('mousemove', handleMouse);
+    window.addEventListener('mousemove', handleMouse, { passive: true });
+
+    const handleLeave = () => {
+      mouseRef.current.x = -10000;
+      mouseRef.current.y = -10000;
+    };
+    window.addEventListener('mouseleave', handleLeave);
+
+    let running = true;
+    const onVisibility = () => {
+      if (document.hidden) {
+        running = false;
+        cancelAnimationFrame(rafRef.current);
+      } else if (!running) {
+        running = true;
+        rafRef.current = requestAnimationFrame(animate);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
 
     const animate = () => {
-      if (!ctx || !canvas) return;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!running) return;
+      const { w, h } = sizeRef.current;
+      ctx.clearRect(0, 0, w, h);
 
       const particles = particlesRef.current;
-      const mouse = mouseRef.current;
+      const mx = mouseRef.current.x;
+      const my = mouseRef.current.y;
+      const len = particles.length;
 
-      for (let i = 0; i < particles.length; i++) {
+      for (let i = 0; i < len; i++) {
         const p = particles[i];
 
-        // Mouse repulsion
-        const dx = p.x - mouse.x;
-        const dy = p.y - mouse.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < 150) {
-          const force = (150 - dist) / 150;
-          p.vx += (dx / dist) * force * 0.3;
-          p.vy += (dy / dist) * force * 0.3;
+        const dx = p.x - mx;
+        const dy = p.y - my;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < REPEL_SQ && d2 > 0.01) {
+          const d = Math.sqrt(d2);
+          const force = (REPEL - d) / REPEL;
+          p.vx += (dx / d) * force * 0.25;
+          p.vy += (dy / d) * force * 0.25;
         }
 
-        // Damping
-        p.vx *= 0.99;
-        p.vy *= 0.99;
-
+        p.vx *= 0.985;
+        p.vy *= 0.985;
         p.x += p.vx;
         p.y += p.vy;
 
-        // Wrap around
-        if (p.x < 0) p.x = canvas.width;
-        if (p.x > canvas.width) p.x = 0;
-        if (p.y < 0) p.y = canvas.height;
-        if (p.y > canvas.height) p.y = 0;
+        if (p.x < 0) p.x = w; else if (p.x > w) p.x = 0;
+        if (p.y < 0) p.y = h; else if (p.y > h) p.y = 0;
 
-        // Draw particle
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fillStyle = `${p.color} ${p.opacity})`;
         ctx.fill();
+      }
 
-        // Connect nearby particles
-        for (let j = i + 1; j < particles.length; j++) {
+      ctx.lineWidth = 0.5;
+      for (let i = 0; i < len; i++) {
+        const p = particles[i];
+        for (let j = i + 1; j < len; j++) {
           const p2 = particles[j];
-          const d = Math.hypot(p.x - p2.x, p.y - p2.y);
-          if (d < 120) {
+          const dx = p.x - p2.x;
+          const dy = p.y - p2.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < CONNECT_SQ) {
+            const a = 0.08 * (1 - d2 / CONNECT_SQ);
+            ctx.strokeStyle = `rgba(0, 212, 255, ${a})`;
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(p2.x, p2.y);
-            ctx.strokeStyle = `rgba(0, 212, 255, ${0.08 * (1 - d / 120)})`;
-            ctx.lineWidth = 0.5;
             ctx.stroke();
           }
         }
       }
 
-      animFrameRef.current = requestAnimationFrame(animate);
+      if (!reduceMotion) rafRef.current = requestAnimationFrame(animate);
     };
 
-    animate();
+    if (reduceMotion) {
+      animate();
+    } else {
+      rafRef.current = requestAnimationFrame(animate);
+    }
 
     return () => {
-      window.removeEventListener('resize', resize);
+      running = false;
+      window.removeEventListener('resize', onResize);
       window.removeEventListener('mousemove', handleMouse);
-      cancelAnimationFrame(animFrameRef.current);
+      window.removeEventListener('mouseleave', handleLeave);
+      document.removeEventListener('visibilitychange', onVisibility);
+      cancelAnimationFrame(rafRef.current);
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
     };
-  }, [initParticles]);
+  }, []);
 
   return (
     <canvas
       ref={canvasRef}
       className="pointer-events-none fixed inset-0 z-0"
-      style={{ opacity: 0.7 }}
+      style={{ opacity: 0.7, willChange: 'transform' }}
     />
   );
 }

@@ -1,22 +1,35 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 
 export default function HeroSection() {
   const heroRef = useRef<HTMLDivElement>(null);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const tiltElRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    let rafId = 0;
+    let pending: { x: number; y: number } | null = null;
+
+    const apply = () => {
+      rafId = 0;
+      if (!pending || !tiltElRef.current) return;
+      tiltElRef.current.style.transform = `rotateX(${pending.x}deg) rotateY(${pending.y}deg)`;
+    };
+
     const handleMouse = (e: MouseEvent) => {
       if (!heroRef.current) return;
       const rect = heroRef.current.getBoundingClientRect();
       const x = (e.clientX - rect.left - rect.width / 2) / rect.width;
       const y = (e.clientY - rect.top - rect.height / 2) / rect.height;
-      setTilt({ x: y * -10, y: x * 10 });
+      pending = { x: y * -8, y: x * 8 };
+      if (!rafId) rafId = requestAnimationFrame(apply);
     };
-    window.addEventListener('mousemove', handleMouse);
-    return () => window.removeEventListener('mousemove', handleMouse);
+    window.addEventListener('mousemove', handleMouse, { passive: true });
+    return () => {
+      window.removeEventListener('mousemove', handleMouse);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   const floatingTags = [
@@ -53,10 +66,11 @@ export default function HeroSection() {
         transition={{ duration: 1.5, ease: 'easeOut' }}
       >
         <div
+          ref={tiltElRef}
           className="relative"
           style={{
-            transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
-            transition: 'transform 0.1s ease-out',
+            transition: 'transform 0.15s ease-out',
+            willChange: 'transform',
           }}
         >
           {/* Outer rotating ring 1 */}
@@ -104,7 +118,7 @@ export default function HeroSection() {
           >
             <img
               src="/ai-core.png"
-              alt="A.R.I.S Neural Core"
+              alt="M.A.R.I.S Neural Core"
               className="h-full w-full object-cover"
               style={{ animation: 'flicker 8s ease-in-out infinite' }}
             />
@@ -129,10 +143,10 @@ export default function HeroSection() {
         transition={{ duration: 1, delay: 0.5 }}
       >
         <h1 className="text-5xl font-bold tracking-[0.4em] text-cyan-400 glow-cyan-strong md:text-7xl lg:text-8xl">
-          A.R.I.S
+          M.A.R.I.S
         </h1>
         <p className="mt-4 font-mono text-sm tracking-[0.3em] text-white/40 md:text-base">
-          ADVANCED REACTIVE INTELLIGENCE SYSTEM
+          MODULAR ADVANCED REACTIVE INTELLIGENCE SYSTEM
         </p>
         <div className="mt-6 flex items-center justify-center gap-3">
           <div className="h-[1px] w-16 bg-gradient-to-r from-transparent to-cyan-500/40" />

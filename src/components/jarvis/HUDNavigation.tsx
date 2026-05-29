@@ -33,16 +33,16 @@ export default function HUDNavigation() {
         />
       </div>
 
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-6">
+      <div className="mx-auto flex h-11 max-w-7xl items-center justify-between px-6">
         {/* Logo */}
         <div className="flex items-center gap-3">
-          <div className="relative flex h-8 w-8 items-center justify-center">
+          <div className="relative flex h-6 w-6 items-center justify-center">
             <div className="absolute inset-0 animate-[rotate-slow_8s_linear_infinite] rounded-full border border-cyan-500/40" />
             <div className="absolute inset-1 animate-[rotate-reverse_6s_linear_infinite] rounded-full border border-cyan-400/30" />
-            <div className="h-2 w-2 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(0,212,255,0.8)]" />
+            <div className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(0,212,255,0.8)]" />
           </div>
-          <span className="text-lg font-bold tracking-[0.3em] text-cyan-400 glow-cyan">
-            A.R.I.S
+          <span className="text-sm font-bold tracking-[0.3em] text-cyan-400 glow-cyan">
+            M.A.R.I.S
           </span>
         </div>
 
@@ -52,7 +52,7 @@ export default function HUDNavigation() {
             <button
               key={item}
               onClick={() => setActiveIndex(idx)}
-              className={`relative px-4 py-1.5 font-mono text-xs tracking-[0.2em] transition-all duration-300 ${
+              className={`relative px-3 py-1 font-mono text-[10px] tracking-[0.2em] transition-all duration-300 ${
                 activeIndex === idx
                   ? 'text-cyan-400 glow-cyan'
                   : 'text-white/40 hover:text-white/70'

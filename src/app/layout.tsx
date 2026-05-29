@@ -14,10 +14,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "A.R.I.S - Advanced Reactive Intelligence System",
+  title: "M.A.R.I.S - Modular Advanced Reactive Intelligence System",
   description: "A hyper-realistic AI interface inspired by J.A.R.V.I.S. featuring holographic HUD displays, real-time data visualization, and futuristic cybernetic design.",
-  keywords: ["A.R.I.S", "AI", "JARVIS", "HUD", "futuristic", "holographic", "intelligence system"],
-  authors: [{ name: "A.R.I.S Systems" }],
+  keywords: ["M.A.R.I.S", "AI", "JARVIS", "HUD", "futuristic", "holographic", "intelligence system"],
+  authors: [{ name: "M.A.R.I.S Systems" }],
   icons: {
     icon: "https://z-cdn.chatglm.cn/z-ai/static/logo.svg",
   },

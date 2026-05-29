@@ -43,9 +43,10 @@ function ProgressRing({ data, index }: { data: RingData; index: number }) {
     requestAnimationFrame(animate);
   }, [isInView, data.value]);
 
+  const r3 = (n: number) => Math.round(n * 1000) / 1000;
   const radius = 70;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (animatedValue / 100) * circumference;
+  const circumference = r3(2 * Math.PI * radius);
+  const strokeDashoffset = r3(circumference - (animatedValue / 100) * circumference);
 
   return (
     <motion.div
@@ -103,10 +104,10 @@ function ProgressRing({ data, index }: { data: RingData; index: number }) {
             return (
               <line
                 key={i}
-                x1={90 + innerR * Math.cos(rad)}
-                y1={90 + innerR * Math.sin(rad)}
-                x2={90 + outerR * Math.cos(rad)}
-                y2={90 + outerR * Math.sin(rad)}
+                x1={r3(90 + innerR * Math.cos(rad))}
+                y1={r3(90 + innerR * Math.sin(rad))}
+                x2={r3(90 + outerR * Math.cos(rad))}
+                y2={r3(90 + outerR * Math.sin(rad))}
                 stroke="rgba(255,255,255,0.08)"
                 strokeWidth="1"
               />

@@ -8,6 +8,7 @@ import DataVisualizationPanels from '@/components/jarvis/DataVisualizationPanels
 import SoundwaveModule from '@/components/jarvis/SoundwaveModule';
 import GeometricCharts from '@/components/jarvis/GeometricCharts';
 import SystemLog from '@/components/jarvis/SystemLog';
+import ChatPanel from '@/components/jarvis/ChatPanel';
 import Footer from '@/components/jarvis/Footer';
 
 export default function Home() {
@@ -16,7 +17,7 @@ export default function Home() {
       <ParticleBackground />
       <HUDNavigation />
 
-      <div className="relative z-10 flex min-h-screen flex-col">
+      <div className="relative z-10 flex min-h-screen flex-col pt-11">
         <HeroSection />
 
         <CircularProgressRings />
@@ -41,6 +42,8 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        <ChatPanel />
 
         <section className="relative px-6 py-16">
           <div className="mx-auto max-w-6xl">

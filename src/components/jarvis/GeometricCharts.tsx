@@ -107,8 +107,8 @@ export default function GeometricCharts() {
             <circle cx="160" cy="110" r="75" fill="none" stroke="rgba(201,168,76,0.1)" strokeWidth="0.5" />
             {[0, 60, 120, 180, 240, 300].map((angle) => {
               const rad = (angle * Math.PI) / 180;
-              const x = 160 + 75 * Math.cos(rad);
-              const y = 110 + 75 * Math.sin(rad);
+              const x = Math.round((160 + 75 * Math.cos(rad)) * 1000) / 1000;
+              const y = Math.round((110 + 75 * Math.sin(rad)) * 1000) / 1000;
               return (
                 <rect
                   key={angle}
@@ -146,8 +146,8 @@ function hexPoints(cx: number, cy: number, r: number): string {
   return Array.from({ length: 6 })
     .map((_, i) => {
       const angle = (Math.PI / 3) * i - Math.PI / 2;
-      const x = cx + r * Math.cos(angle);
-      const y = cy + r * Math.sin(angle);
+      const x = Math.round((cx + r * Math.cos(angle)) * 1000) / 1000;
+      const y = Math.round((cy + r * Math.sin(angle)) * 1000) / 1000;
       return `${x},${y}`;
     })
     .join(' ');
