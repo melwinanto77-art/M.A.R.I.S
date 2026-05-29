@@ -1,9 +1,20 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Send, Loader2 } from 'lucide-react';
+import { Send, Loader2, Volume2, VolumeX } from 'lucide-react';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
+
+// Strip markdown/code noise so spoken output stays clean.
+function forSpeech(text: string): string {
+  return text
+    .replace(/```[\s\S]*?```/g, ' code block omitted. ')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/[*_#>~]/g, '')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 export default function ChatPanel() {
   const [messages, setMessages] = useState<Msg[]>([
@@ -15,11 +26,95 @@ export default function ChatPanel() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [voiceOn, setVoiceOn] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages, loading]);
+
+  // Restore voice preference.
+  useEffect(() => {
+    setVoiceOn(localStorage.getItem('maris.voice') === '1');
+  }, []);
+
+  const stopSpeech = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeaking(false);
+  };
+
+  // Browser Web Speech fallback — picks the most "synthetic"/English voice available.
+  const speakBrowser = (text: string) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance(text);
+    const voices = window.speechSynthesis.getVoices();
+    const pick =
+      voices.find((v) => /google uk english male|daniel|microsoft.*(david|guy)/i.test(v.name)) ||
+      voices.find((v) => v.lang?.startsWith('en') && /male/i.test(v.name)) ||
+      voices.find((v) => v.lang?.startsWith('en')) ||
+      voices[0];
+    if (pick) u.voice = pick;
+    u.rate = 1.02;
+    u.pitch = 0.85;
+    u.onstart = () => setSpeaking(true);
+    u.onend = () => setSpeaking(false);
+    u.onerror = () => setSpeaking(false);
+    window.speechSynthesis.speak(u);
+  };
+
+  // Speak via GLM-TTS; fall back to browser speech if the account lacks TTS access.
+  const speak = async (raw: string) => {
+    const text = forSpeech(raw);
+    if (!text) return;
+    stopSpeech();
+    setSpeaking(true);
+    try {
+      const res = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('audio')) {
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        audioRef.current = audio;
+        audio.onended = () => {
+          setSpeaking(false);
+          URL.revokeObjectURL(url);
+        };
+        audio.onerror = () => {
+          setSpeaking(false);
+          URL.revokeObjectURL(url);
+          speakBrowser(text);
+        };
+        await audio.play();
+        return;
+      }
+      // GLM TTS unavailable (e.g. code 1211) -> browser voice.
+      speakBrowser(text);
+    } catch {
+      speakBrowser(text);
+    }
+  };
+
+  const toggleVoice = () => {
+    setVoiceOn((prev) => {
+      const next = !prev;
+      localStorage.setItem('maris.voice', next ? '1' : '0');
+      if (!next) stopSpeech();
+      return next;
+    });
+  };
 
   const send = async () => {
     const text = input.trim();
@@ -61,6 +156,7 @@ export default function ChatPanel() {
           return copy;
         });
       }
+      if (voiceOn && acc.trim()) speak(acc);
     } catch (e: any) {
       setError(e?.message || 'network error');
       setMessages((m) => {
@@ -92,9 +188,24 @@ export default function ChatPanel() {
                 M.A.R.I.S CHANNEL
               </span>
             </div>
-            <span className="font-mono text-[9px] tracking-wider text-white/30">
-              {loading ? 'PROCESSING...' : 'IDLE'}
-            </span>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={toggleVoice}
+                title={voiceOn ? 'Voice output ON — click to mute' : 'Voice output OFF — click to enable'}
+                className={
+                  'flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[9px] tracking-[0.2em] transition ' +
+                  (voiceOn
+                    ? 'border-cyan-500/40 bg-cyan-500/10 text-cyan-300'
+                    : 'border-white/15 text-white/40 hover:text-white/70')
+                }
+              >
+                {voiceOn ? <Volume2 className="h-3 w-3" /> : <VolumeX className="h-3 w-3" />}
+                {speaking ? 'SPEAKING' : voiceOn ? 'VOICE' : 'MUTED'}
+              </button>
+              <span className="font-mono text-[9px] tracking-wider text-white/30">
+                {loading ? 'PROCESSING...' : 'IDLE'}
+              </span>
+            </div>
           </div>
 
           <div
