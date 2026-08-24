@@ -1,26 +1,35 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jbmono",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "DOOM OF MELWIN",
-  description: "A hyper-realistic AI interface inspired by J.A.R.V.I.S. featuring holographic HUD displays, real-time data visualization, and futuristic cybernetic design.",
-  keywords: ["DOOM OF MELWIN", "AI", "JARVIS", "HUD", "futuristic", "holographic", "intelligence system"],
+  title: "DOOM OF MELWIN — Neural Operations Console",
+  description:
+    "A next-generation AI operating system console: holographic neural core, live telemetry, and a low-latency command interface.",
+  keywords: ["DOOM OF MELWIN", "AI", "JARVIS", "HUD", "neural core", "operations console"],
   authors: [{ name: "DOOM OF MELWIN Systems" }],
   icons: {
     icon: "https://z-cdn.chatglm.cn/z-ai/static/logo.svg",
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#05070b",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({
@@ -31,7 +40,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${inter.variable} ${jetbrainsMono.variable} bg-void antialiased`}
       >
         {children}
         <Toaster />

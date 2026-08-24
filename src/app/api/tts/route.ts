@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
       }),
     });
   } catch (e: any) {
-    return Response.json({ error: "network", detail: String(e?.message || e) }, { status: 502 });
+    return Response.json({ fallback: true, error: "network", detail: String(e?.message || e) });
   }
 
   const ct = upstream.headers.get("content-type") || "";
@@ -59,10 +59,13 @@ export async function POST(req: NextRequest) {
     } catch {
       /* not json */
     }
-    return Response.json(
-      { error: "tts upstream error", status: upstream.status, code, detail: detail.slice(0, 300) },
-      { status: 502 }
-    );
+    return Response.json({
+      fallback: true,
+      error: "tts upstream error",
+      status: upstream.status,
+      code,
+      detail: detail.slice(0, 300),
+    });
   }
 
   // Stream raw audio bytes straight through.

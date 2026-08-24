@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Send, Loader2, Volume2, VolumeX } from 'lucide-react';
+import { Send, Loader2, Volume2, VolumeX, Mic, MicOff } from 'lucide-react';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
 
@@ -28,8 +28,11 @@ export default function ChatPanel() {
   const [error, setError] = useState<string | null>(null);
   const [voiceOn, setVoiceOn] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [micSupported, setMicSupported] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const recRef = useRef<any>(null);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
@@ -38,7 +41,59 @@ export default function ChatPanel() {
   // Restore voice preference.
   useEffect(() => {
     setVoiceOn(localStorage.getItem('maris.voice') === '1');
+    setMicSupported(
+      'SpeechRecognition' in window || 'webkitSpeechRecognition' in window
+    );
   }, []);
+
+  const stopListening = () => {
+    recRef.current?.stop();
+    recRef.current = null;
+    setListening(false);
+  };
+
+  // Voice input via Web Speech API: transcribe into the input box,
+  // auto-send when a final result lands.
+  const startListening = () => {
+    const SR =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) return;
+    stopSpeech();
+    const rec = new SR();
+    rec.lang = 'en-US';
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.onresult = (e: any) => {
+      let interim = '';
+      let final = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) final += t;
+        else interim += t;
+      }
+      if (final.trim()) {
+        setInput('');
+        setListening(false);
+        recRef.current = null;
+        send(final.trim());
+      } else {
+        setInput(interim);
+      }
+    };
+    rec.onend = () => {
+      recRef.current = null;
+      setListening(false);
+    };
+    rec.onerror = () => {
+      recRef.current = null;
+      setListening(false);
+    };
+    recRef.current = rec;
+    setListening(true);
+    rec.start();
+  };
+
+  const toggleListening = () => (listening ? stopListening() : startListening());
 
   const stopSpeech = () => {
     if (audioRef.current) {
@@ -116,8 +171,8 @@ export default function ChatPanel() {
     });
   };
 
-  const send = async () => {
-    const text = input.trim();
+  const send = async (overrideText?: string) => {
+    const text = (overrideText ?? input).trim();
     if (!text || loading) return;
     setError(null);
     const next: Msg[] = [...messages, { role: 'user', content: text }];
@@ -255,11 +310,27 @@ export default function ChatPanel() {
                 }
               }}
               disabled={loading}
-              placeholder="Transmit query..."
+              placeholder={listening ? 'Listening...' : 'Transmit query...'}
               className="flex-1 bg-transparent font-mono text-sm text-white/90 placeholder:text-white/20 focus:outline-none disabled:opacity-50"
             />
+            {micSupported && (
+              <button
+                onClick={toggleListening}
+                disabled={loading}
+                title={listening ? 'Stop listening' : 'Speak your query'}
+                className={
+                  'flex items-center gap-1.5 rounded border px-3 py-1 font-mono text-[10px] tracking-[0.2em] transition disabled:opacity-40 ' +
+                  (listening
+                    ? 'animate-pulse border-red-500/50 bg-red-500/10 text-red-300'
+                    : 'border-cyan-500/30 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20')
+                }
+              >
+                {listening ? <MicOff className="h-3 w-3" /> : <Mic className="h-3 w-3" />}
+                {listening ? 'REC' : 'MIC'}
+              </button>
+            )}
             <button
-              onClick={send}
+              onClick={() => send()}
               disabled={loading || !input.trim()}
               className="flex items-center gap-1.5 rounded border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 font-mono text-[10px] tracking-[0.2em] text-cyan-300 transition hover:bg-cyan-500/20 disabled:opacity-40"
             >

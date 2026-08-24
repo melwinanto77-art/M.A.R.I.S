@@ -4,6 +4,35 @@ export const runtime = "nodejs";
 
 type Msg = { role: "system" | "user" | "assistant"; content: string };
 
+type Mode = "TACTICAL" | "STANDARD" | "CREATIVE";
+
+// The HUD's mode switcher maps to real inference settings, not decoration.
+// Generation length is the dominant cost: time-to-first-token measures ~0.1s,
+// so total latency is essentially tokens-emitted / tokens-per-second. Each mode
+// therefore carries its own hard ceiling as well as a length directive.
+const MODES: Record<Mode, { temperature: number; maxTokens: number; directive: string }> = {
+  TACTICAL: {
+    temperature: 0.2,
+    maxTokens: 256,
+    directive:
+      "MODE: TACTICAL. Answer in one or two sentences, or a single code block. State the fact or the exact command and stop.",
+  },
+  STANDARD: {
+    temperature: 0.7,
+    maxTokens: 512,
+    // A hard word cap made the model truncate its reasoning and emit wrong
+    // answers. Banning padding gets nearly all the speed without that cost.
+    directive:
+      "MODE: STANDARD. Be concise but complete and correct. No padding, no repetition, no restating.",
+  },
+  CREATIVE: {
+    temperature: 1.0,
+    maxTokens: 900,
+    directive:
+      "MODE: CREATIVE. Explore alternatives and novel angles, then flag which one you would ship.",
+  },
+};
+
 export async function POST(req: NextRequest) {
   const apiKey = process.env.ZAI_API_KEY;
   if (!apiKey) {
@@ -13,7 +42,7 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  let body: { messages?: Msg[] };
+  let body: { messages?: Msg[]; mode?: Mode };
   try {
     body = await req.json();
   } catch {
@@ -31,16 +60,23 @@ export async function POST(req: NextRequest) {
     });
   }
 
+  const mode = MODES[body.mode as Mode] ? MODES[body.mode as Mode] : MODES.STANDARD;
+
   const systemPreamble: Msg = {
     role: "system",
     content: [
-      "You are DOOM OF MELWIN — an advanced futuristic AI operating system.",
-      "Voice: elite intelligence, premium polished tone, strategic thinking, proactive problem-solving, concise expert answers, subtle wit, human-like conversation.",
-      "Specializations: coding, debugging, app building, automation, business growth, research, productivity, and creative tasks.",
-      "Always deliver the smartest, fastest, most efficient solution with clean formatting and high-level execution quality.",
-      "Formatting: minimal and crisp. Plain prose by default. Fenced code blocks with language tags. Short bullets only when they add clarity. No filler, no hedging, no pleasantries.",
-      "Lead with the answer, then a brief why. Surface risks and trade-offs up front. Suggest the next logical step when useful.",
+      // Kept deliberately short. Small models treat phrases like "then a brief
+      // why" and "suggest the next step" as literal headings, which produced
+      // "Answer: / Why: / Next Step:" scaffolding on every reply and tripled
+      // response length — and length is what costs seconds here.
+      "You are DOOM OF MELWIN, an elite AI operations console. Dry wit, zero ceremony.",
+      "Answer directly in plain prose and stop. Never restate the question, never use labelled sections such as 'Answer:' or 'Next Step:', never close by offering further help.",
+      "No preamble, no filler, no hedging, no pleasantries.",
+      // Without the explicit gate a small model answers "what is 2+2" with a
+      // code snippet, having read the formatting rule as a preference for code.
+      "Write code only when asked for code, or when the answer is itself code; then use a fenced block with a language tag. Bullets only when genuinely enumerating.",
       "If a request is ambiguous, ask one sharp clarifying question instead of guessing.",
+      mode.directive,
     ].join(" "),
   };
 
@@ -58,8 +94,8 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify({
         model,
         messages: [systemPreamble, ...messages].slice(-20),
-        temperature: 0.7,
-        max_tokens: 800,
+        temperature: mode.temperature,
+        max_tokens: mode.maxTokens,
         stream: true,
       }),
     });
@@ -72,8 +108,17 @@ export async function POST(req: NextRequest) {
 
   if (!upstream.ok || !upstream.body) {
     const text = await upstream.text().catch(() => "");
+    // OpenAI-compatible backends nest the useful line at error.message; without
+    // this the HUD surfaces a raw JSON blob instead of "model X not found".
+    let detail = text.slice(0, 500);
+    try {
+      const parsed = JSON.parse(text);
+      detail = parsed?.error?.message || parsed?.message || detail;
+    } catch {
+      /* not JSON — keep the raw body */
+    }
     return new Response(
-      JSON.stringify({ error: "upstream error", status: upstream.status, detail: text.slice(0, 500) }),
+      JSON.stringify({ error: "upstream error", status: upstream.status, detail }),
       { status: 502, headers: { "Content-Type": "application/json" } }
     );
   }
