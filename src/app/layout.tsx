@@ -16,11 +16,11 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "DOOM OF MELWIN — Neural Operations Console",
+  title: "DOOM'S UNIVERSE — Neural Operations Console",
   description:
     "A next-generation AI operating system console: holographic neural core, live telemetry, and a low-latency command interface.",
-  keywords: ["DOOM OF MELWIN", "AI", "JARVIS", "HUD", "neural core", "operations console"],
-  authors: [{ name: "DOOM OF MELWIN Systems" }],
+  keywords: ["DOOM'S UNIVERSE", "AI", "JARVIS", "HUD", "neural core", "operations console"],
+  authors: [{ name: "DOOM'S UNIVERSE Systems" }],
   icons: {
     icon: "https://z-cdn.chatglm.cn/z-ai/static/logo.svg",
   },

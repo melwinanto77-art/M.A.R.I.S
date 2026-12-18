@@ -39,7 +39,7 @@ export default function Home() {
               'min-h-0 shrink-0 transition-[width,opacity] duration-300',
               leftOpen
                 ? 'lg:w-[262px] lg:opacity-100'
-                : 'lg:pointer-events-none lg:w-0 lg:overflow-hidden lg:opacity-0'
+                : 'hidden'
             )}
           >
             <LeftRail />
@@ -54,7 +54,7 @@ export default function Home() {
               'min-h-0 shrink-0 transition-[width,opacity] duration-300',
               rightOpen
                 ? 'lg:w-[322px] lg:opacity-100'
-                : 'lg:pointer-events-none lg:w-0 lg:overflow-hidden lg:opacity-0'
+                : 'hidden'
             )}
           >
             <RightRail />
