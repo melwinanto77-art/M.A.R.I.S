@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
       // why" and "suggest the next step" as literal headings, which produced
       // "Answer: / Why: / Next Step:" scaffolding on every reply and tripled
       // response length — and length is what costs seconds here.
-      "You are DOOM OF MELWIN, an elite AI operations console. Dry wit, zero ceremony.",
+      "You are DOOM'S UNIVERSE, an elite AI operations console. Dry wit, zero ceremony.",
       "Answer directly in plain prose and stop. Never restate the question, never use labelled sections such as 'Answer:' or 'Next Step:', never close by offering further help.",
       "No preamble, no filler, no hedging, no pleasantries.",
       // Without the explicit gate a small model answers "what is 2+2" with a
@@ -87,13 +87,14 @@ export async function POST(req: NextRequest) {
   try {
     upstream = await fetch(`${base}/chat/completions`, {
       method: "POST",
+      signal: req.signal,
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
         model,
-        messages: [systemPreamble, ...messages].slice(-20),
+        messages: [systemPreamble, ...messages.slice(-20)],
         temperature: mode.temperature,
         max_tokens: mode.maxTokens,
         stream: true,
@@ -152,9 +153,9 @@ export async function POST(req: NextRequest) {
           }
         }
       } catch (e) {
-        controller.enqueue(encoder.encode("\n[ STREAM ERROR ]"));
+        if (!req.signal.aborted) controller.enqueue(encoder.encode("\n[ STREAM ERROR ]"));
       } finally {
-        controller.close();
+        try { controller.close(); } catch { /* client cancelled */ }
       }
     },
   });
