@@ -1,0 +1,13 @@
+﻿<!doctype html><html lang="en"><meta charset="utf-8"><title>Spotify connection</title>
+<body style="background:#061109;color:#83ffad;font:16px system-ui;padding:3rem">
+<p id="status">Returning to the console…</p>
+<script>
+const query = location.search;
+history.replaceState(null,'',location.pathname);
+if (window.opener) {
+  for (const origin of ['http://localhost:3000','http://127.0.0.1:3000']) {
+    window.opener.postMessage({kind:'doom-spotify-auth',query},origin);
+  }
+  window.close();
+} else document.getElementById('status').textContent='Reopen the connection from Mission Hub and allow pop-ups.';
+</script></body></html>
