@@ -13,10 +13,10 @@ interface Particle {
 }
 
 const COLORS = [
-  'rgba(0, 240, 255,',
-  'rgba(0, 190, 255,',
-  'rgba(160, 107, 255,',
-  'rgba(255, 159, 28,',
+  'rgba(81, 255, 121,',
+  'rgba(21, 200, 76,',
+  'rgba(132, 255, 193,',
+  'rgba(195, 255, 71,',
 ];
 const CONNECT = 110;
 const CONNECT_SQ = CONNECT * CONNECT;
@@ -150,7 +150,7 @@ export default function ParticleBackground() {
           const d2 = dx * dx + dy * dy;
           if (d2 < CONNECT_SQ) {
             const a = 0.08 * (1 - d2 / CONNECT_SQ);
-            ctx.strokeStyle = `rgba(0, 240, 255, ${a})`;
+            ctx.strokeStyle = `rgba(81, 255, 121, ${a})`;
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(p2.x, p2.y);

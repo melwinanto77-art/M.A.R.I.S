@@ -20,7 +20,7 @@ export default function ChatPanel() {
   const [messages, setMessages] = useState<Msg[]>([
     {
       role: 'assistant',
-      content: 'DOOM OF MELWIN online. Neural link established. State your query.',
+      content: "DOOM'S UNIVERSE online. Neural link established. State your query.",
     },
   ]);
   const [input, setInput] = useState('');
@@ -240,7 +240,7 @@ export default function ChatPanel() {
             <div className="flex items-center gap-2">
               <div className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-400 shadow-[0_0_6px_rgba(0,212,255,0.8)]" />
               <span className="font-mono text-[10px] tracking-[0.3em] text-cyan-400/70">
-                DOOM OF MELWIN CHANNEL
+                DOOM'S UNIVERSE CHANNEL
               </span>
             </div>
             <div className="flex items-center gap-3">
@@ -279,7 +279,7 @@ export default function ChatPanel() {
                         : 'mr-2 text-cyan-400/80'
                     }
                   >
-                    {m.role === 'user' ? '> USER:' : '> DOOM OF MELWIN:'}
+                    {m.role === 'user' ? '> USER:' : "> DOOM'S UNIVERSE:"}
                   </span>
                   <span className="whitespace-pre-wrap text-white/80">
                     {m.content}

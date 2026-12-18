@@ -21,7 +21,7 @@ const POINTS = 220;
  * otherwise its bottom half renders behind the glass and the core reads as a
  * flare sitting on the panel edge.
  */
-const CENTER_Y_RATIO = 0.4;
+const CENTER_Y_RATIO = 0.315;
 const RADIUS_RATIO = 0.22;
 const RING_SPECS = [
   { count: 52, radius: 1.3, tiltX: 1.24, tiltZ: 0.32, speed: 0.00042, dir: 1 },
@@ -29,8 +29,8 @@ const RING_SPECS = [
   { count: 38, radius: 1.12, tiltX: 1.85, tiltZ: 0.94, speed: 0.00055, dir: 1 },
 ];
 
-const ARC = [0, 240, 255] as const;
-const KINETIC = [255, 159, 28] as const;
+const ARC = [81, 255, 121] as const;
+const KINETIC = [195, 255, 71] as const;
 
 /** Fibonacci lattice — the only distribution that looks evenly dense at any angle. */
 function lattice(n: number): P3[] {
@@ -62,11 +62,13 @@ function mix(m: number): string {
   return `${r},${g},${b}`;
 }
 
-export default function NeuralCore() {
+export default function NeuralCore({ boost = false }: { boost?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const { levelRef, spectrumRef, pulseRef, status } = useJarvis();
 
+  const boostRef = useRef(boost);
+  boostRef.current = boost;
   const statusRef = useRef(status);
   statusRef.current = status;
 
@@ -156,13 +158,13 @@ export default function NeuralCore() {
       const t = performance.now();
       const cx = w / 2;
       const cy = h * CENTER_Y_RATIO;
-      const R = Math.min(w, h) * RADIUS_RATIO;
+      const R = Math.min(w * RADIUS_RATIO, h * 0.132);
 
       const st = statusRef.current;
       const level = levelRef.current;
       const baseEnergy =
         st === 'thinking' ? 0.55 : st === 'streaming' ? 0.45 : st === 'speaking' ? 0.4 : st === 'listening' ? 0.38 : 0.14;
-      const target = Math.min(1, baseEnergy + level * 0.6);
+      const target = Math.min(1, baseEnergy + level * 0.6 + (boostRef.current ? 0.68 : 0));
       energy += (target - energy) * 0.075;
 
       if (pulseRef.current !== lastPulse) {
@@ -181,10 +183,10 @@ export default function NeuralCore() {
       /* ── volumetric core glow ─────────────────────────── */
       const glowR = R * (1.9 + energy * 0.35);
       const glow = ctx.createRadialGradient(cx, cy, R * 0.05, cx, cy, glowR);
-      glow.addColorStop(0, `rgba(0,240,255,${0.13 + energy * 0.16})`);
-      glow.addColorStop(0.32, `rgba(0,180,255,${0.07 + energy * 0.09})`);
-      glow.addColorStop(0.62, `rgba(121,40,202,${0.05 + energy * 0.07})`);
-      glow.addColorStop(1, 'rgba(5,7,11,0)');
+      glow.addColorStop(0, `rgba(81,255,121,${0.13 + energy * 0.16})`);
+      glow.addColorStop(0.32, `rgba(21,200,76,${0.07 + energy * 0.09})`);
+      glow.addColorStop(0.62, `rgba(18,152,80,${0.05 + energy * 0.07})`);
+      glow.addColorStop(1, 'rgba(2,6,3,0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
       ctx.arc(cx, cy, glowR, 0, Math.PI * 2);
@@ -203,7 +205,7 @@ export default function NeuralCore() {
         const depth = (a.z + b.z) * 0.5;
         const alpha = (0.11 + energy * 0.15) * (1 - (depth + 1) * 0.32);
         if (alpha <= 0.004) continue;
-        ctx.strokeStyle = `rgba(0,240,255,${alpha})`;
+        ctx.strokeStyle = `rgba(81,255,121,${alpha})`;
         ctx.beginPath();
         ctx.moveTo(cx + a.x * R * fa, cy + a.y * R * fa);
         ctx.lineTo(cx + b.x * R * fb, cy + b.y * R * fb);
@@ -305,8 +307,8 @@ export default function NeuralCore() {
       const coreR = R * (0.13 + energy * 0.09);
       const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR);
       core.addColorStop(0, `rgba(255,255,255,${0.34 + energy * 0.32})`);
-      core.addColorStop(0.35, `rgba(0,240,255,${0.34 + energy * 0.28})`);
-      core.addColorStop(1, 'rgba(0,240,255,0)');
+      core.addColorStop(0.35, `rgba(81,255,121,${0.34 + energy * 0.28})`);
+      core.addColorStop(1, 'rgba(81,255,121,0)');
       ctx.fillStyle = core;
       ctx.beginPath();
       ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
@@ -328,13 +330,37 @@ export default function NeuralCore() {
       }
 
       /* ── sweeping radar arc ───────────────────────────── */
+      // Segmented dial and opposing illuminated arcs.
+      ctx.save();
+      ctx.translate(cx, cy);
+      const dial = R * 1.48;
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 120; i++) {
+        const major = i % 10 === 0;
+        ctx.strokeStyle = major ? '#abff91' : 'rgba(100,255,146,0.32)';
+        ctx.beginPath();
+        ctx.moveTo(0, -dial);
+        ctx.lineTo(0, -dial - (major ? 8 : 3));
+        ctx.stroke();
+        ctx.rotate(Math.PI / 60);
+      }
+      ctx.rotate(t * 0.0002);
+      for (let i = 0; i < 6; i++) {
+        ctx.rotate(Math.PI / 3);
+        ctx.strokeStyle = i % 3 === 0 ? '#baff69' : 'rgba(91,255,131,0.45)';
+        ctx.lineWidth = i % 3 === 0 ? 2.5 : 1;
+        ctx.beginPath();
+        ctx.arc(0, 0, R * 1.39, 0, 0.86);
+        ctx.stroke();
+      }
+      ctx.restore();
       const sweep = (t * 0.00035) % (Math.PI * 2);
-      ctx.strokeStyle = `rgba(0,240,255,${0.1 + energy * 0.12})`;
+      ctx.strokeStyle = `rgba(81,255,121,${0.1 + energy * 0.12})`;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(cx, cy, R * 1.72, sweep, sweep + 0.7);
       ctx.stroke();
-      ctx.strokeStyle = `rgba(255,159,28,${0.08 + energy * 0.1})`;
+      ctx.strokeStyle = `rgba(195,255,71,${0.08 + energy * 0.1})`;
       ctx.beginPath();
       ctx.arc(cx, cy, R * 1.72, sweep + Math.PI, sweep + Math.PI + 0.42);
       ctx.stroke();

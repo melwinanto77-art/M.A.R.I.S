@@ -56,8 +56,8 @@ function NodeGraph() {
     <svg viewBox="0 0 212 128" className="h-[132px] w-full" aria-label="Neural pipeline graph">
       <defs>
         <radialGradient id="node-hot">
-          <stop offset="0%" stopColor="#00F0FF" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#00F0FF" stopOpacity="0" />
+          <stop offset="0%" stopColor="#51ff79" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#51ff79" stopOpacity="0" />
         </radialGradient>
       </defs>
 
@@ -72,7 +72,7 @@ function NodeGraph() {
             y1={na.y}
             x2={nb.x}
             y2={nb.y}
-            stroke={hot ? '#00F0FF' : 'rgba(255,255,255,0.12)'}
+            stroke={hot ? '#51ff79' : 'rgba(255,255,255,0.12)'}
             strokeWidth={hot ? 1.1 : 0.7}
             strokeDasharray={hot ? '3 5' : undefined}
             style={hot ? { animation: 'edge-flow 0.7s linear infinite' } : undefined}
@@ -92,8 +92,8 @@ function NodeGraph() {
               cx={n.x}
               cy={n.y}
               r={r}
-              fill={hot ? 'rgba(0,240,255,0.16)' : 'rgba(255,255,255,0.03)'}
-              stroke={hot ? '#00F0FF' : 'rgba(255,255,255,0.16)'}
+              fill={hot ? 'rgba(81,255,121,0.16)' : 'rgba(255,255,255,0.03)'}
+              stroke={hot ? '#51ff79' : 'rgba(255,255,255,0.16)'}
               strokeWidth={hot ? 1.2 : 0.8}
             />
             <text
@@ -101,7 +101,7 @@ function NodeGraph() {
               y={n.y + 2.4}
               textAnchor="middle"
               fontSize={isCore ? 6 : 5.2}
-              fill={hot ? '#00F0FF' : 'rgba(255,255,255,0.35)'}
+              fill={hot ? '#51ff79' : 'rgba(255,255,255,0.35)'}
               style={{ fontFamily: 'var(--font-jbmono), monospace', letterSpacing: '0.05em' }}
             >
               {n.label}
@@ -118,7 +118,7 @@ function NodeGraph() {
    ═══════════════════════════════════════════════════════════ */
 
 const COMMANDS = [
-  { icon: Cpu, label: 'System diagnostic', prompt: 'Run a full self-diagnostic and report your operational status, capabilities, and current limitations.' },
+  { icon: Cpu, label: 'System diagnostic', prompt: '/status' },
   { icon: Bug, label: 'Debug a stack trace', prompt: 'I have a stack trace to debug. Ask me for it, then walk through root-cause analysis step by step.' },
   { icon: GitBranch, label: 'Architect a feature', prompt: 'Help me architect a new feature. Ask the three highest-leverage questions first, then propose a design.' },
   { icon: Rocket, label: 'Optimise this stack', prompt: 'Given a Next.js 16 + Prisma + SQLite stack, what are the highest-impact performance optimisations, ranked by effort-to-payoff?' },
@@ -157,7 +157,7 @@ function QuickCommands() {
 
 const LOG_TONE = {
   info: 'text-arc/60',
-  ok: 'text-emerald-400/70',
+  ok: 'text-green-400/70',
   warn: 'text-kinetic/75',
   err: 'text-red-400/80',
 };
@@ -187,7 +187,19 @@ function MemoryLog() {
 /* ═══════════════════════════════════════════════════════════ */
 
 export default function LeftRail() {
-  const { reset } = useJarvis();
+  const { reset, messages } = useJarvis();
+  function exportChat() {
+    const transcript = messages.map(m => [
+      m.role === 'user' ? 'You' : 'Assistant',
+      m.file ? '[File: ' + m.file.name + ']' : '',
+      m.content
+    ].filter(Boolean).join('\n')).join('\n\n');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([transcript], {type:'text/plain;charset=utf-8'}));
+    link.download = 'maris-chat.txt';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
@@ -209,6 +221,7 @@ export default function LeftRail() {
         }
       >
         <QuickCommands />
+        <button onClick={exportChat} className="micro mx-3 mb-3 text-arc hover:underline">Export chat</button>
       </Panel>
 
       <Panel label="Agent Memory" live className="min-h-[140px] flex-1">

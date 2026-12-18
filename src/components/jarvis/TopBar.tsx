@@ -10,14 +10,15 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import MissionHub from './MissionHub';
 import { cn } from '@/lib/utils';
 import { useJarvis } from './JarvisProvider';
 
 const STATUS_STYLE: Record<string, { label: string; dot: string; text: string }> = {
-  idle: { label: 'STANDBY', dot: 'bg-emerald-400', text: 'text-emerald-400' },
+  idle: { label: 'STANDBY', dot: 'bg-green-400', text: 'text-green-400' },
   thinking: { label: 'REASONING', dot: 'bg-kinetic', text: 'text-kinetic' },
   streaming: { label: 'STREAMING', dot: 'bg-arc', text: 'text-arc' },
-  speaking: { label: 'VOCALISING', dot: 'bg-[#a06bff]', text: 'text-[#a06bff]' },
+  speaking: { label: 'VOCALISING', dot: 'bg-[#84ffc1]', text: 'text-[#84ffc1]' },
   listening: { label: 'LISTENING', dot: 'bg-red-400', text: 'text-red-400' },
 };
 
@@ -47,7 +48,7 @@ export default function TopBar({
   const uplinkOk = Boolean(env?.hasKey) && env?.modelAvailable !== false;
 
   return (
-    <header className="relative z-30 flex h-12 shrink-0 items-center justify-between gap-3 border-b border-white/[0.07] bg-[#070a10]/70 px-3 backdrop-blur-xl sm:px-4">
+    <header className="relative z-30 flex h-12 shrink-0 items-center justify-between gap-3 border-b border-white/[0.07] bg-[#041008]/70 px-3 backdrop-blur-xl sm:px-4">
       {/* Identity */}
       <div className="flex min-w-0 items-center gap-3">
         <button
@@ -71,25 +72,30 @@ export default function TopBar({
               className="absolute inset-[3px] rounded-full border border-kinetic/40"
               style={{ animation: 'rotate-slow 9s linear infinite' }}
             />
-            <div className="absolute inset-[9px] rounded-full bg-arc shadow-[0_0_10px_rgba(0,240,255,0.9)]" />
+            <div className="absolute inset-[9px] rounded-full bg-arc shadow-[0_0_10px_rgba(81,255,121,0.9)]" />
           </div>
           <div className="min-w-0 leading-tight">
             <div className="truncate text-[12px] font-semibold tracking-[0.22em] text-white/90">
-              DOOM<span className="text-arc"> OF </span>MELWIN
+              DOOM&apos;S <span className="text-arc">UNIVERSE</span>
             </div>
             <div className="micro hidden text-white/25 sm:block">Neural Operations Console</div>
           </div>
         </div>
       </div>
 
+      <MissionHub focus={!leftOpen && !rightOpen} toggleFocus={() => {
+        const open = !leftOpen && !rightOpen;
+        if (open !== leftOpen) onToggleLeft();
+        if (open !== rightOpen) onToggleRight();
+      }} />
       {/* Live status */}
       <div className="flex items-center gap-2 sm:gap-3">
-        <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1">
+        <div className="hidden sm:flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1">
           <span className={cn('dot-live h-1.5 w-1.5 animate-pulse rounded-full', s.dot)} />
           <span className={cn('micro', s.text)}>{s.label}</span>
         </div>
 
-        <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 md:flex">
+        <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 xl:flex">
           <Activity className="h-3 w-3 text-white/30" />
           <span className="numeric text-[10px] text-white/50">{turnCount} turns</span>
         </div>
@@ -99,7 +105,7 @@ export default function TopBar({
             className={cn(
               'hidden items-center gap-1.5 rounded-full border px-2.5 py-1 lg:flex',
               uplinkOk
-                ? 'border-emerald-400/25 bg-emerald-400/[0.06]'
+                ? 'border-green-400/25 bg-green-400/[0.06]'
                 : 'border-red-400/30 bg-red-400/[0.06]'
             )}
             title={
@@ -111,11 +117,11 @@ export default function TopBar({
             }
           >
             {uplinkOk ? (
-              <ShieldCheck className="h-3 w-3 text-emerald-400" />
+              <ShieldCheck className="h-3 w-3 text-green-400" />
             ) : (
               <ShieldAlert className="h-3 w-3 text-red-400" />
             )}
-            <span className={cn('micro', uplinkOk ? 'text-emerald-400/80' : 'text-red-400/80')}>
+            <span className={cn('micro', uplinkOk ? 'text-green-400/80' : 'text-red-400/80')}>
               {!env.hasKey ? 'NO KEY' : env.modelAvailable === false ? 'NO MODEL' : env.model}
             </span>
           </div>

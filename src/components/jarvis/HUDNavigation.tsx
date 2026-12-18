@@ -42,7 +42,7 @@ export default function HUDNavigation() {
             <div className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(0,212,255,0.8)]" />
           </div>
           <span className="text-sm font-bold tracking-[0.3em] text-cyan-400 glow-cyan">
-            DOOM OF MELWIN
+            DOOM'S UNIVERSE
           </span>
         </div>
 

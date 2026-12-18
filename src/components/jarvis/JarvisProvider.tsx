@@ -1,5 +1,6 @@
 'use client';
 
+import { execute, parseAction } from './DesktopActions';
 import {
   createContext,
   useCallback,
@@ -22,6 +23,8 @@ export type Msg = {
   ts: number;
   /** Attached file contents, sent upstream but never rendered inline. */
   fileText?: string;
+  link?: string;
+  localAction?: boolean;
   file?: { name: string; size: number };
 };
 
@@ -192,7 +195,7 @@ export function JarvisProvider({ children }: { children: React.ReactNode }) {
   const [messages, setMessages] = useState<Msg[]>([
     {
       role: 'assistant',
-      content: 'DOOM OF MELWIN online. Neural link established. State your query.',
+      content: "DOOM'S UNIVERSE online. Neural link established. State your query.",
       ts: 0,
     },
   ]);
@@ -489,6 +492,7 @@ export function JarvisProvider({ children }: { children: React.ReactNode }) {
   const speakOne = useCallback(
     async (text: string, gen: number) => {
       try {
+        if (env?.ttsModel === 'browser') return await speakBrowser(text);
         const res = await fetch('/api/tts', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -536,7 +540,7 @@ export function JarvisProvider({ children }: { children: React.ReactNode }) {
         await speakBrowser(text);
       }
     },
-    [attachAnalyser, pushLog, speakBrowser, teardownGraph]
+    [attachAnalyser, pushLog, speakBrowser, teardownGraph, env?.ttsModel]
   );
 
   /** Serial worker: drains the queue so speech tracks the stream continuously. */
@@ -591,15 +595,74 @@ export function JarvisProvider({ children }: { children: React.ReactNode }) {
 
   const send = useCallback(
     async (override?: string) => {
-      const text = (override ?? input).trim();
-      if (!text || phase !== 'idle') return;
+      const text = (override ?? input).trim() || (attachment ? 'Summarize the attached file and highlight key points.' : '');
+      if (!text || abortRef.current || phase !== 'idle') return;
 
       setError(null);
+      const action = !attachment && !text.startsWith('/chat ') ? parseAction(text) : null;
+      if (action) {
+        stopSpeech();
+        setInput('');
+        const controller = new AbortController();
+        abortRef.current = controller;
+        setPhase('thinking');
+        const ts = Date.now();
+        setMessages(prev=>[...prev,{role:'user',content:text,ts,localAction:true}]);
+        try {
+          const result = await execute(action,controller.signal);
+          if (abortRef.current !== controller) return;
+          setMessages(prev=>[...prev,{role:'assistant',...result,ts:Date.now(),localAction:true}]);
+          pushLog('Command handled: '+action.kind, 'info');
+          pulseRef.current++;
+        } catch (e) {
+          if (abortRef.current !== controller) return;
+          const content = controller.signal.aborted ? 'Stopped waiting for the action.' : e instanceof Error ? e.message : 'Action unavailable.';
+          setMessages(prev=>[...prev,{role:'assistant',content,ts:Date.now(),localAction:true}]);
+          pushLog(content,'warn');
+        } finally {
+          if (abortRef.current === controller) {
+            abortRef.current=null;
+            setPhase('idle');
+          }
+        }
+        return;
+      }
+      if (text === '/status') {
+        setPhase('thinking');
+        const controller = new AbortController();
+        abortRef.current = controller;
+        try {
+          const response = await fetch('/api/status', {cache:'no-store', signal:controller.signal});
+          if (!response.ok) throw new Error('Status request failed');
+          const info = await response.json();
+          if (abortRef.current !== controller) return;
+          setEnv(info);
+          const report = [
+            'Server: ' + info.runtime + ' | uptime ' + Math.floor(info.uptimeMs / 1000) + 's',
+            'Model: ' + info.model + ' on ' + info.host,
+            'Model listing: ' + (info.modelAvailable === true ? 'available (generation speed untested)' : info.modelAvailable === false ? 'missing' : 'unconfirmed'),
+            'Voice output: ' + ('speechSynthesis' in window ? 'browser supported' : 'browser unavailable'),
+            'Microphone input: ' + (micSupported ? 'supported, permission required' : 'unavailable'),
+            'Text attachments: up to 128 KB'
+          ].join('\n');
+          setMessages(prev => [...prev, {role:'user',content:'System diagnostic',ts:Date.now()}, {role:'assistant',content:report,ts:Date.now()}]);
+          if (!override) setInput('');
+          pushLog('System diagnostic complete','ok');
+        } catch {
+          if (!controller.signal.aborted) setError('Cannot reach the local server.');
+        } finally {
+          if (abortRef.current === controller) {
+            abortRef.current = null;
+            setPhase('idle');
+          }
+        }
+        return;
+      }
       stopSpeech();
       const file = attachment;
       const outgoing: Msg = {
         role: 'user',
-        content: text,
+        content: text.replace(/^\/chat /,''),
         ts: Date.now(),
         ...(file
           ? {
@@ -620,6 +683,7 @@ export function JarvisProvider({ children }: { children: React.ReactNode }) {
       const controller = new AbortController();
       abortRef.current = controller;
 
+      const timeout = setTimeout(() => controller.abort(new Error('Model timed out. Please retry once it finishes loading.')), 240000);
       const t0 = performance.now();
       let firstAt: number | null = null;
       let acc = '';
@@ -628,7 +692,7 @@ export function JarvisProvider({ children }: { children: React.ReactNode }) {
       let spokenIdx = 0;
 
       // Attached file rides along as context on its own message, never rendered.
-      const payload = next.map((m) =>
+      const payload = next.filter(m => !m.localAction).map((m) =>
         m.fileText
           ? {
               role: m.role,
@@ -669,6 +733,7 @@ export function JarvisProvider({ children }: { children: React.ReactNode }) {
           const { done, value } = await reader.read();
           if (done) break;
           if (firstAt === null) {
+            clearTimeout(timeout);
             firstAt = performance.now();
             setPhase('streaming');
             setMetrics((m) => ({ ...m, ttft: Math.round(firstAt! - t0) }));
@@ -731,6 +796,7 @@ export function JarvisProvider({ children }: { children: React.ReactNode }) {
           if (tail.trim()) enqueueSpeech(tail);
         }
       } catch (e: any) {
+        if (abortRef.current !== controller) return;
         if (e?.name === 'AbortError') {
           pushLog('Transmission aborted by operator', 'warn');
           setMessages((m) => {
@@ -758,11 +824,14 @@ export function JarvisProvider({ children }: { children: React.ReactNode }) {
           });
         }
       } finally {
-        abortRef.current = null;
-        setPhase('idle');
+        if (abortRef.current === controller) {
+          abortRef.current = null;
+          setPhase('idle');
+        }
+        clearTimeout(timeout);
       }
     },
-    [attachment, enqueueSpeech, input, messages, mode, phase, pushLog, stopSpeech]
+    [attachment, enqueueSpeech, input, messages, micSupported, mode, phase, pushLog, stopSpeech]
   );
 
   sendRef.current = send;
@@ -773,6 +842,15 @@ export function JarvisProvider({ children }: { children: React.ReactNode }) {
 
   const reset = useCallback(() => {
     abortRef.current?.abort();
+    abortRef.current = null;
+    recRef.current?.abort();
+    recRef.current = null;
+    setListening(false);
+    setPhase('idle');
+    setInput('');
+    setLatencyHistory([]);
+    setTurnCount(0);
+    setLogs([]);
     stopSpeech();
     setMessages([
       {
@@ -805,10 +883,11 @@ export function JarvisProvider({ children }: { children: React.ReactNode }) {
     if (!SR) return;
     stopSpeech();
     const rec = new SR();
-    rec.lang = 'en-US';
+    rec.lang = 'en-IN';
     rec.interimResults = true;
     rec.continuous = false;
     rec.onresult = (e: any) => {
+      if (recRef.current !== rec) return;
       let interim = '';
       let final = '';
       for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -827,10 +906,15 @@ export function JarvisProvider({ children }: { children: React.ReactNode }) {
       }
     };
     rec.onend = () => {
+      if (recRef.current !== rec) return;
       recRef.current = null;
       setListening(false);
     };
-    rec.onerror = () => {
+    rec.onerror = (event: any) => {
+      if (recRef.current !== rec) return;
+      setError(event.error === 'not-allowed'
+        ? 'Allow microphone access in your browser site settings, then try again.'
+        : 'Voice input failed (' + event.error + '). Try again or type your message.');
       recRef.current = null;
       setListening(false);
       pushLog('Voice capture error', 'warn');
@@ -838,7 +922,12 @@ export function JarvisProvider({ children }: { children: React.ReactNode }) {
     recRef.current = rec;
     setListening(true);
     pushLog('Audio intake open — listening', 'info');
-    rec.start();
+    setError(null);
+    try { rec.start(); } catch {
+      recRef.current = null;
+      setListening(false);
+      setError('Could not start voice input. Check your microphone and retry.');
+    }
   }, [pushLog, stopSpeech]);
 
   const toggleListening = useCallback(() => {
@@ -857,10 +946,15 @@ export function JarvisProvider({ children }: { children: React.ReactNode }) {
       }
       try {
         const text = await f.text();
+        if (!text.trim() || text.includes('\0') || text.includes('\uFFFD')) {
+          setError('Choose a nonempty UTF-8 text or source file up to 128 KB.');
+          return;
+        }
         setAttachment({ name: f.name, size: f.size, text });
         setError(null);
         pushLog(`Payload staged — ${f.name} (${(f.size / 1024).toFixed(1)}KB)`, 'ok');
       } catch {
+        setError('Unable to read this file. Try another text file.');
         pushLog(`Unable to read ${f.name}`, 'err');
       }
     },

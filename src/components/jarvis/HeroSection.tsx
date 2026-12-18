@@ -118,7 +118,7 @@ export default function HeroSection() {
           >
             <img
               src="/ai-core.png"
-              alt="DOOM OF MELWIN Neural Core"
+              alt="DOOM'S UNIVERSE Neural Core"
               className="h-full w-full object-cover"
               style={{ animation: 'flicker 8s ease-in-out infinite' }}
             />
@@ -143,7 +143,7 @@ export default function HeroSection() {
         transition={{ duration: 1, delay: 0.5 }}
       >
         <h1 className="text-5xl font-bold tracking-[0.4em] text-cyan-400 glow-cyan-strong md:text-7xl lg:text-8xl">
-          DOOM OF MELWIN
+          DOOM'S UNIVERSE
         </h1>
         <p className="mt-4 font-mono text-sm tracking-[0.3em] text-white/40 md:text-base">
           ADVANCED REACTIVE INTELLIGENCE SYSTEM

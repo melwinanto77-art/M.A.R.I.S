@@ -11,7 +11,7 @@ export default function Footer() {
             <div className="h-1 w-1 rounded-full bg-cyan-400 shadow-[0_0_4px_rgba(0,212,255,0.6)]" />
           </div>
           <span className="font-mono text-[10px] tracking-[0.3em] text-white/30">
-            DOOM OF MELWIN SYSTEMS
+            DOOM'S UNIVERSE SYSTEMS
           </span>
         </div>
 
@@ -36,7 +36,7 @@ export default function Footer() {
 
         {/* Right */}
         <span className="font-mono text-[9px] text-white/15">
-          &copy; 2026 DOOM OF MELWIN v4.2.1
+          &copy; 2026 DOOM'S UNIVERSE v4.2.1
         </span>
       </div>
     </footer>

@@ -138,6 +138,7 @@ export default function CommandDock() {
   // ⌘/Ctrl+K focuses the dock from anywhere in the console.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector('dialog[open]')) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         taRef.current?.focus();
@@ -193,6 +194,7 @@ export default function CommandDock() {
               <span className="numeric shrink-0 pb-[7px] text-[13px] text-arc/60">&gt;</span>
               <textarea
                 ref={taRef}
+                id="query-dock"
                 rows={1}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
@@ -204,7 +206,7 @@ export default function CommandDock() {
                 }}
                 disabled={busy}
                 placeholder={
-                  listening ? 'Listening…' : busy ? 'Transmitting…' : 'Transmit query   (⌘K)'
+                  listening ? 'Listening…' : busy ? 'Transmitting…' : 'Ask AI or type /commands'
                 }
                 className="custom-scrollbar max-h-[116px] min-h-[34px] flex-1 resize-none bg-transparent py-[7px] text-[13.5px] leading-relaxed text-white/90 placeholder:text-white/25 focus:outline-none disabled:opacity-50"
               />
@@ -258,9 +260,9 @@ export default function CommandDock() {
               ) : (
                 <button
                   onClick={() => send()}
-                  disabled={!input.trim()}
-                  className="flex h-8 items-center gap-1.5 rounded-md border border-arc/35 bg-arc/10 px-3 text-arc transition hover:bg-arc/20 disabled:opacity-30"
-                  style={{ boxShadow: input.trim() ? '0 0 18px -4px rgba(0,240,255,0.5)' : undefined }}
+                  disabled={!input.trim() && !attachment}
+                  className="flex h-8 items-center gap-1.5 rounded-md border border-arc/60 bg-arc px-3 text-void transition hover:bg-kinetic disabled:bg-arc/10 disabled:text-arc disabled:opacity-60"
+                  style={{ boxShadow: input.trim() ? '0 0 18px -4px rgba(81,255,121,0.5)' : undefined }}
                 >
                   <span className="micro">send</span>
                   <CornerDownLeft className="h-3 w-3" />

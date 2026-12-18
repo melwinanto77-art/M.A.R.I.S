@@ -27,7 +27,7 @@ export function Panel({
   const accentText = {
     arc: 'text-arc/70',
     kinetic: 'text-kinetic/70',
-    hyper: 'text-[#a06bff]/70',
+    hyper: 'text-[#84ffc1]/70',
     neutral: 'text-white/40',
   }[accent];
 
@@ -42,7 +42,7 @@ export function Panel({
         <div className="flex min-w-0 items-center gap-2">
           {live && (
             <span
-              className="dot-live h-1 w-1 shrink-0 animate-pulse rounded-full text-emerald-400"
+              className="dot-live h-1 w-1 shrink-0 animate-pulse rounded-full text-green-400"
               style={{ background: 'currentColor' }}
             />
           )}
@@ -73,7 +73,7 @@ export function Stat({
   const toneClass = {
     arc: 'text-arc',
     kinetic: 'text-kinetic',
-    ok: 'text-emerald-400',
+    ok: 'text-green-400',
     neutral: 'text-white/85',
   }[tone];
 
@@ -107,14 +107,14 @@ export function Meter({
   const bar = {
     arc: 'from-arc/25 to-arc',
     kinetic: 'from-kinetic/25 to-kinetic',
-    hyper: 'from-[#7928CA]/25 to-[#a06bff]',
-    ok: 'from-emerald-500/25 to-emerald-400',
+    hyper: 'from-[#129850]/25 to-[#84ffc1]',
+    ok: 'from-green-500/25 to-green-400',
   }[tone];
   const glow = {
-    arc: '0 0 10px rgba(0,240,255,0.55)',
-    kinetic: '0 0 10px rgba(255,159,28,0.5)',
-    hyper: '0 0 10px rgba(160,107,255,0.5)',
-    ok: '0 0 10px rgba(52,211,153,0.5)',
+    arc: '0 0 10px rgba(81,255,121,0.55)',
+    kinetic: '0 0 10px rgba(195,255,71,0.5)',
+    hyper: '0 0 10px rgba(132,255,193,0.5)',
+    ok: '0 0 10px rgba(72,237,136,0.5)',
   }[tone];
 
   return (
@@ -139,8 +139,8 @@ export function Meter({
 
 export function Sparkline({
   data,
-  stroke = '#00F0FF',
-  fill = 'rgba(0,240,255,0.14)',
+  stroke = '#51ff79',
+  fill = 'rgba(81,255,121,0.14)',
   height = 42,
   className,
 }: {
@@ -219,7 +219,7 @@ export function KV({
 }) {
   const toneClass = {
     neutral: 'text-white/70',
-    ok: 'text-emerald-400',
+    ok: 'text-green-400',
     warn: 'text-kinetic',
     err: 'text-red-400',
   }[tone];

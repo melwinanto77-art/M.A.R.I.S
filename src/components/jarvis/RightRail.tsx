@@ -19,26 +19,32 @@ function useSessionUptime() {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-/** Samples the shared audio level at 5Hz — enough for a meter, far cheaper than a render per frame. */
-function useCoreLoad() {
-  const { levelRef, status } = useJarvis();
-  const [load, setLoad] = useState(6);
-
+function useTelemetry() {
+  const [stats, setStats] = useState<{cpu:number | null; ram:number; memory:string} | null>(null);
   useEffect(() => {
-    const id = setInterval(() => {
-      const floor = status === 'idle' ? 4 : status === 'thinking' ? 58 : status === 'streaming' ? 46 : 30;
-      setLoad(Math.min(99, floor + levelRef.current * 38));
-    }, 200);
-    return () => clearInterval(id);
-  }, [levelRef, status]);
-
-  return load;
+    let active = true;
+    let id: ReturnType<typeof setTimeout>;
+    async function poll() {
+      if (!document.hidden) {
+        try {
+          const res = await fetch('/api/telemetry', { cache:'no-store', signal:AbortSignal.timeout(5000) });
+          if (!res.ok) throw Error();
+          const data = await res.json();
+          if (active) setStats(data);
+        } catch { if (active) setStats(null); }
+      }
+      if (active) id = setTimeout(poll, 3000);
+    }
+    poll();
+    return () => { active = false; clearTimeout(id); };
+  }, []);
+  return stats;
 }
 
 export default function RightRail() {
   const { metrics, tpsSeries, latencyHistory, messages, env, mode, turnCount } = useJarvis();
   const uptime = useSessionUptime();
-  const coreLoad = useCoreLoad();
+  const stats = useTelemetry();
 
   const contextChars = messages.reduce((n, m) => n + m.content.length, 0);
   const contextPct = Math.min(100, (messages.length / CONTEXT_WINDOW) * 100);
@@ -50,7 +56,7 @@ export default function RightRail() {
 
   // Uplink quality read off real round-trip times: <800ms is nominal, >4s is degraded.
   const uplinkPct =
-    lastLatency === null ? 100 : Math.max(4, Math.min(100, 100 - ((lastLatency - 800) / 3200) * 100));
+    lastLatency === null ? 0 : Math.max(4, Math.min(100, 100 - ((lastLatency - 800) / 3200) * 100));
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto custom-scrollbar pr-px">
@@ -83,8 +89,8 @@ export default function RightRail() {
           <Sparkline
             data={latencyHistory}
             height={44}
-            stroke="#FF9F1C"
-            fill="rgba(255,159,28,0.12)"
+            stroke="#c3ff47"
+            fill="rgba(195,255,71,0.12)"
           />
           <div className="mt-1 flex justify-between px-1.5">
             <span className="micro text-white/25">{latencyHistory.length} turns</span>
@@ -97,7 +103,8 @@ export default function RightRail() {
 
       <Panel label="System Health">
         <div className="space-y-3 px-3.5 py-3">
-          <Meter label="Core load" pct={coreLoad} tone="arc" />
+          <Meter label="CPU usage" pct={stats?.cpu ?? 0} caption={stats?.cpu == null ? '?' : stats.cpu + '%'} />
+          <Meter label="RAM usage" pct={stats?.ram ?? 0} caption={stats?.memory ?? '?'} tone="kinetic" />
           <Meter
             label="Context window"
             pct={contextPct}

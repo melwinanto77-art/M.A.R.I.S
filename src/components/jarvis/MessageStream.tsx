@@ -33,7 +33,7 @@ function Bubble({ m, streaming }: { m: Msg; streaming: boolean }) {
             isUser ? 'text-kinetic/75' : 'text-arc/75'
           )}
         >
-          {isUser ? '▸ Operator' : '▸ Melwin'}
+          {isUser ? '▸ Operator' : "▸ DOOM'S UNIVERSE"}
         </span>
         {m.file && (
           <span className="flex items-center gap-1 rounded border border-white/10 bg-white/[0.04] px-1.5 py-px">
@@ -68,8 +68,11 @@ function Bubble({ m, streaming }: { m: Msg; streaming: boolean }) {
             </span>
           )
         )}
+        {m.link && <a href={m.link} target="_blank" rel="noopener noreferrer" className="block mt-1 text-arc underline">
+          Open {new URL(m.link).hostname} ?
+        </a>}
         {streaming && (
-          <span className="ml-0.5 inline-block h-3.5 w-[7px] translate-y-[2px] animate-[blink-caret_1s_step-end_infinite] bg-arc/90 align-baseline shadow-[0_0_8px_rgba(0,240,255,0.9)]" />
+          <span className="ml-0.5 inline-block h-3.5 w-[7px] translate-y-[2px] animate-[blink-caret_1s_step-end_infinite] bg-arc/90 align-baseline shadow-[0_0_8px_rgba(81,255,121,0.9)]" />
         )}
       </div>
     </div>
