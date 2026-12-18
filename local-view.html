@@ -1,0 +1,27 @@
+﻿<!doctype html><html class="dark" lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DOOM'S UNIVERSE | Neural Operations Console</title>
+<style>body{background:#020603;color:white;--font-inter:Arial;--font-jbmono:Consolas}#boot{padding:10vh;color:#51ff79;font:16px monospace}</style>
+<style type="text/tailwindcss">@import "tailwindcss";
+/*styles*/</style>
+<body class="bg-void antialiased"><div id="root"><div id="boot">Loading DOOM'S UNIVERSE …</div></div>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.28.5/babel.min.js"></script>
+<script type="module">
+try{
+ const sources=await fetch('/sources').then(r=>r.json())
+ const modules={}
+ const deps={react:'react@19.2.0','react-dom/client':'react-dom@19.2.0/client?deps=react@19.2.0','lucide-react':'lucide-react@0.525.0?deps=react@19.2.0','clsx':'clsx@2.1.1','tailwind-merge':'tailwind-merge@3.3.1'}
+ await Promise.all(Object.entries(deps).map(async ([key,path])=>modules[key]=await import('https://esm.sh/'+path)))
+ function load(id){
+   if(modules[id])return modules[id]
+   const name=id.split('/').pop()
+   if(modules[name])return modules[name]
+   const exports=modules[name]={}
+   const {code}=Babel.transform(sources[name],{filename:name+'.tsx',presets:[['react',{runtime:'classic'}],'typescript'],plugins:['transform-modules-commonjs']})
+   new Function('exports','require','React',code)(exports,load,modules.react)
+   return exports
+ }
+ modules['react-dom/client'].createRoot(document.querySelector('#root')).render(modules.react.createElement(load('page').default))
+}catch(e){document.querySelector('#root').textContent=String(e);console.error(e)}
+</script></body></html>
